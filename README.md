@@ -21,7 +21,7 @@ The `regime` parameter selects the assignment machinery. `'auto'` uses the singl
 ```bash
 git clone https://github.com/<your-account>/TopI.git
 cd TopI
-python -m pip install -r requirements.txt # or python -m pip install
+python -m pip install -r requirements.txt
 ```
 
 Python 3.8 or newer is required. openTSNE is optional but recommended, since it is the default t-SNE backend. Everything else degrades gracefully to scikit-learn implementations.
@@ -79,12 +79,14 @@ For the `p ≥ 10000` REFINED and TopI-SMACOF arms, place an optional `fast_smac
 
 ### Table builder
 
-`scripts/run_tables_in_parallel.py` re-runs the benchmark notebook's arms across seeds in parallel to assemble the formatted tables. It validates the notebook it patches (MDS cap `= 350`, candidate rules) and aborts loudly on any mismatch:
+`scripts/run_tables_in_parallel.py` re-runs the benchmark notebook's arms across seeds in parallel to assemble the formatted tables:
 
 ```bash
 python scripts/run_tables_in_parallel.py \
     --nb notebooks/03_benchmark_external_baselines.ipynb
 ```
+
+It validates the notebook it patches (MDS cap `= 350`, candidate rules) and aborts loudly on any mismatch. `--only-arms` restricts the run to the named arms.
 
 ## Output files
 
@@ -103,7 +105,7 @@ The 10-seed driver writes its result CSVs and per-task shards to the working dir
 ## Notes on the code
 
 - **Core loader.** The notebooks resolve `TopI.core` by walking up from the current directory to the directory containing `TopI/core.py`. The `TOPI_CORE_PATH` environment variable overrides this, and notebook 08 additionally accepts a pinned wheel via `TOPI_WHEEL`. A core that is too old or incomplete (missing the v1.2 symbols) is a hard error, not a silent fallback.
-- **Stripped notebooks.** The committed notebooks have their outputs and execution counts removed (nbstripout-style) so diffs stay small. Execute them to regenerate every figure and table in place.
+- **Stripped notebooks.** The committed notebooks have their outputs and execution counts removed so diffs stay small. Execute them to regenerate every figure and table in place.
 - **Fork safety.** The notebooks and drivers pin BLAS/OpenMP to one thread before importing NumPy, so the multiprocessing workers do not oversubscribe.
 - **Versioning.** `TopI.core.TOPI_VERSION` (currently `1.2.2`) gates the assignment machinery; notebooks assert the version they require at import.
 

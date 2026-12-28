@@ -1,0 +1,23 @@
+# Core (TopI.core and the driver scripts)
+numpy
+pandas
+scipy
+scikit-learn
+matplotlib
+
+# Staged t-SNE backend (backend='auto' falls back to scikit-learn if absent)
+openTSNE
+
+# Notebooks / figures
+seaborn
+pillow
+
+# Notebook 08 (process video)
+opencv-python
+imageio-ffmpeg
+
+# Notebooks 06, 07 (formatted .docx tables)
+python-docx
+
+# To run the notebooks themselves
+jupyter
