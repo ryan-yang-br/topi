@@ -65,7 +65,6 @@ def _patch_refined_source(src, mode):
     table-builder tweak: at p = 500 the REFINED swap candidate count is
     forced to 16 (recorded as refined_cand='knn16' in those rows)."""
     if mode == 'verbatim':
-
         if REFIX_MARKER in src:
             raise SystemExit(
                 "[refined-fix] --refined-cand verbatim requested but the "

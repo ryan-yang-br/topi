@@ -36,12 +36,12 @@ TopI-SMACOF cells: upstream sklearn SMACOF at 300 iterations on p = 20000
 is extremely slow without it.
 
 Usage:
-  python run_benchmark_10seeds.py                     # everything (knn32)
-  python run_benchmark_10seeds.py --exp regime        # Table 2 only
-  python run_benchmark_10seeds.py --exp bench         # Figures 2/3 only
-  python run_benchmark_10seeds.py --refined-cand verbatim   # legacy REFINED
+  python run_benchmark_10seeds.py  # everything (knn32)
+  python run_benchmark_10seeds.py --exp regime  # Table 2 only
+  python run_benchmark_10seeds.py --exp bench  # Figures 2/3 only
+  python run_benchmark_10seeds.py --refined-cand verbatim  # legacy REFINED
   python run_benchmark_10seeds.py --ps 200 500 1000 2000 5000
-  python run_benchmark_10seeds.py --plot-only         # merge + redraw only
+  python run_benchmark_10seeds.py --plot-only  # merge and redraw only
 """
 import argparse
 import builtins
@@ -56,7 +56,7 @@ import sys
 import time
 import multiprocessing as mp
 
-REQUIRED_MAX_ITER = 350          # v5 protocol: "350 iterations if no conv."
+REQUIRED_MAX_ITER = 350  # v5 protocol: "350 iterations if no conv."
 
 # REFINED candidate-rule fix: the notebook's refined_pipeline switches its
 # swap-candidate set at p > 1000 (full partners below, 32 nearest-original
@@ -67,7 +67,7 @@ REFIX_OLD = 'use_knn = p > 1000'
 REFIX_MARKER = 'use_knn = True  # [refined-fix]'
 REFIX_RULES = ('knn32', 'verbatim')
 
-# Referenced-but-undefined notebook globals are injected at exec time; any
+# Referenced-but-undefined notebook globals are injected at exec time, any
 # OTHER missing global found in the arm pipelines aborts the driver at
 # setup (better than a NameError minutes into a 64-worker run).
 ARM_FUNCS = ('topi_arm', 'topi_smacof_arm', 'deepinsight_pipeline',
@@ -86,13 +86,13 @@ REGIME_COLS = ['p', 'rho', 'seed', 'K', 'N', 'branch', 'precision', 'k_nn',
 REGIME_BRANCHES = ['embed', 'exact', 'seed', 'hilbert', 'refined']
 
 # worker-side state (set once per process by _init)
-_G = None          # notebook globals dict (exec'd once per worker)
-_W = {}            # worker config (paths, csv columns, done-set, ...)
-_SEM20 = None      # counting semaphore: concurrent p >= 15000 cells
-_SEM10 = None      # counting semaphore: concurrent p >= 7000 cells
+_G = None  # notebook globals dict (exec'd once per worker)
+_W = {}  # worker config (paths, csv columns, done-set, ...)
+_SEM20 = None  # counting semaphore: concurrent p >= 15000 cells
+_SEM10 = None  # counting semaphore: concurrent p >= 7000 cells
 
 
-# ==== small helpers =========================================================
+# small helpers
 def _nb_source(path):
     return ''.join(json.load(open(path, encoding='utf-8'))
                    ['cells'][0]['source'])
@@ -213,7 +213,7 @@ def _acquire(sem, label, tag):
               f'({(time.time() - t0) / 60:.0f} min so far)', flush=True)
 
 
-# ==== notebook loading (per worker process) =================================
+# notebook loading (per worker process)
 def _load_notebook():
     """Exec notebook cell 0 ONCE per process and return its globals dict.
     Validates the protocol knob (REF_MDS_MAX_ITER = 350) and applies the
@@ -248,7 +248,7 @@ def _load_notebook():
               f"injected {_W['mds_max_iter_bigp']} (MDS cap for p > 8000 "
               'in REFINED / TopI-SMACOF).  Override with '
               '--mds-max-iter-bigp.', flush=True)
-    g['TSNE_NJOBS'] = 1      # one core per worker; notebook default is -1
+    g['TSNE_NJOBS'] = 1  # one core per worker, notebook default is -1
     try:
         sys.path.insert(0, _W['self_dir'])
         from fast_smacof import apply as _apply_fast_smacof
@@ -312,7 +312,7 @@ def _preflight_task():
             'mds_bigp': int(g.get('REF_MDS_MAX_ITER_BIGP', -1))}
 
 
-# ==== bench phase: one task = one (rho, p, seed) cell =======================
+# bench phase: one task = one (rho, p, seed) cell
 def _bench_task(task):
     """Run every pending arm of one (rho, p, seed) cell, mirroring the
     notebook's main loop (same calls, same row schema), appending one row
@@ -443,7 +443,7 @@ def _bench_task(task):
             't_s': round(time.time() - t_task, 1)}
 
 
-# ==== regime phase: one task = one (p, seed) subprocess =====================
+# regime phase: one task = one (p, seed) subprocess
 def _regime_task(task):
     """Launch run_regime_p5000.py for one (p, seed) with its own shard csv
     (resume-safe).  --refined-cached-mds reuses this invocation's own
@@ -461,7 +461,7 @@ def _regime_task(task):
     env = dict(os.environ)
     for var in ('OMP_NUM_THREADS', 'OPENBLAS_NUM_THREADS',
                 'MKL_NUM_THREADS', 'NUMEXPR_NUM_THREADS'):
-        env.setdefault(var, '1')     # deterministic GEMM, no oversubscription
+        env.setdefault(var, '1')  # deterministic GEMM, no oversubscription
     print(f'[regime p={p} seed={seed}] subprocess start', flush=True)
     t0 = time.time()
     r = subprocess.run(cmd, env=env)
@@ -469,7 +469,7 @@ def _regime_task(task):
             't_s': round(time.time() - t0, 1), 'shard': shard}
 
 
-# ==== parent-side helpers (stdlib only until the pools are closed) ==========
+# parent-side helpers (stdlib only until the pools are closed)
 def _scan_bench_csv(path, bench_cols, want_rule):
     """Read the bench csv: returns (done_set, n_rows).  Handles the
     REFINED candidate-rule protocol change:
@@ -489,10 +489,10 @@ def _scan_bench_csv(path, bench_cols, want_rule):
     with open(path, newline='') as fh:
         rd = csv.DictReader(fh)
         if rd.fieldnames is None:
-            return done, 0                     # empty file
+            return done, 0  # empty file
         cols = set(rd.fieldnames)
         if cols == set(bench_cols) - {'refined_cand'}:
-            pass               # exact v5a (pre-fix) schema -> migrate below
+            pass  # exact v5a (pre-fix) schema, migrated below
         elif cols != set(bench_cols):
             raise SystemExit(
                 f'[bench] {path} has unexpected columns '
@@ -515,7 +515,7 @@ def _scan_bench_csv(path, bench_cols, want_rule):
         stamp = time.strftime('%Y%m%d_%H%M%S')
         bak = f'{path}.prefix_{stamp}.bak'
         k = 1
-        while os.path.exists(bak):   # same-second re-runs: never overwrite
+        while os.path.exists(bak):  # same-second re-runs: never overwrite
             k += 1
             bak = f'{path}.prefix_{stamp}_{k}.bak'
         os.replace(path, bak)
@@ -527,7 +527,7 @@ def _scan_bench_csv(path, bench_cols, want_rule):
             w.writeheader()
             for r in keep:
                 if str(r.get('method')) != 'REFINED':
-                    r['refined_cand'] = 'n/a'   # uniform with new rows
+                    r['refined_cand'] = 'n/a'  # uniform with new rows
                 w.writerow(r)
         print(f'[refined-fix] retired {len(stale)} REFINED row(s) not '
               f'written under refined_cand={want_rule!r} ({len(keep)} rows '
@@ -654,7 +654,7 @@ def _plot(bench_csv, nb, seeds):
     return out
 
 
-# ==== main ===================================================================
+# main
 def main():
     here = os.path.dirname(os.path.abspath(__file__))
     ap = argparse.ArgumentParser(
@@ -730,7 +730,7 @@ def main():
               'script; sklearn MDS will be slow at p > 8000', flush=True)
 
     ks = _parse_ks(_nb_source(nb))
-    if args.core:      # parent-side execs (_plot) + inherited subprocess env
+    if args.core:  # parent-side execs (_plot) and inherited subprocess env
         os.environ['TOPI_CORE_PATH'] = os.path.abspath(args.core)
     bench_cols = (BENCH_FIXED_COLS + [f'NP@{k}' for k in ks]
                   + [f'MP@{k}' for k in ks]
@@ -749,7 +749,7 @@ def main():
     print(f'[setup] regime csv: {regime_csv} (shards '
           f'{regime_base}_p*_s*.csv)', flush=True)
 
-    # ---- resume scans (stdlib only: the parent must stay fork-light) -----
+    # resume scans (stdlib only: the parent must stay fork-light)
     bench_done, bench_rows = _scan_bench_csv(bench_csv, bench_cols,
                                              args.refined_cand)
     _write_header(bench_csv, bench_cols)
@@ -772,7 +772,7 @@ def main():
             print('[plot] bench csv has no rows; nothing to draw', flush=True)
         return
 
-    # ---- shared worker config --------------------------------------------
+    # shared worker config
     cfg = dict(nb=nb, core=args.core, bench_csv=bench_csv,
                bench_cols=bench_cols, done=bench_done, self_dir=here,
                load_nb=True, refined_cand=args.refined_cand,
@@ -789,7 +789,7 @@ def main():
     sem20 = ctx.Semaphore(max(1, args.slots_p20000))
     sem10 = ctx.Semaphore(max(1, args.slots_p10000))
 
-    # ---- preflight: one worker validates the chain + returns the plan ----
+    # preflight: one worker validates the chain and returns the plan
     with ctx.Pool(1, initializer=_init, initargs=(cfg, sem20, sem10)) as pf:
         plan = pf.apply(_preflight_task)
     assert plan['max_iter'] == REQUIRED_MAX_ITER
@@ -800,7 +800,7 @@ def main():
           f"REFINED cand rule={plan['refined_cand']} | big-p MDS cap "
           f"(p>8000)={plan['mds_bigp']}", flush=True)
 
-    # ---- BENCH phase (Figures 2 and 3) ------------------------------------
+    # BENCH phase (Figures 2 and 3)
     bench_results = []
     if args.exp in ('both', 'bench'):
         fresh, igtd_max_p = plan['fresh'], plan['igtd_max_p']
@@ -814,7 +814,7 @@ def main():
                                and not (a == 'IGTD' and p > igtd_max_p)]
                     if pending:
                         tasks.append((float(rho), int(p), int(seed)))
-        tasks.sort(key=lambda t: (-t[1], t[0], t[2]))    # big p first
+        tasks.sort(key=lambda t: (-t[1], t[0], t[2]))  # big p first
         if tasks:
             n20 = sum(1 for t in tasks if t[1] >= 15000)
             n10 = sum(1 for t in tasks if 7000 <= t[1] < 15000)
@@ -853,7 +853,7 @@ def main():
         else:
             print('\n[bench] all cells already done', flush=True)
 
-    # ---- REGIME phase (Table 2) -------------------------------------------
+    # REGIME phase (Table 2)
     if args.exp in ('both', 'regime'):
         if regime_pending:
             regime_pending.sort(key=lambda t: (-t[0], t[1]))
@@ -889,7 +889,7 @@ def main():
               f'({len(args.regime_ps)} p x {len(seeds)} seeds x '
               f'{len(REGIME_BRANCHES)} branches when complete)', flush=True)
 
-    # ---- figures + summary (heavy imports fine: pools are closed) --------
+    # figures and summary (heavy imports fine: pools are closed)
     if args.plot and _csv_has_rows(bench_csv):
         _plot(bench_csv, nb, seeds)
     n_err = sum(len(r['errors']) for r in bench_results)

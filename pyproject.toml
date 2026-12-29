@@ -19,9 +19,9 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-tsne = ["openTSNE"]            # staged t-SNE backend used by default
+tsne = ["openTSNE"]  # staged t-SNE backend used by default
 video = ["opencv-python", "imageio-ffmpeg"]  # notebook 08 (process video)
-tables = ["python-docx"]       # notebooks 06, 07 (.docx tables)
+tables = ["python-docx"]  # notebooks 06, 07 (.docx tables)
 plots = ["seaborn", "pillow"]
 
 [tool.setuptools]

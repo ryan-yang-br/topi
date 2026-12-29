@@ -5,10 +5,10 @@ scipy
 scikit-learn
 matplotlib
 
-# Staged t-SNE backend (backend='auto' falls back to scikit-learn if absent)
+# Staged t-SNE backend (backend=auto falls back to scikit-learn if absent)
 openTSNE
 
-# Notebooks / figures
+#Notebooks and figures
 seaborn
 pillow
 
